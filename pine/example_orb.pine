@@ -1,0 +1,65 @@
+//@version=6
+strategy(
+    "ORB 5m · Forward Test Demo",
+    overlay = true,
+    initial_capital = 25000,
+    default_qty_type = strategy.fixed,
+    default_qty_value = 1,
+    margin_long = 0,
+    margin_short = 0,
+    process_orders_on_close = true
+)
+
+// --- Inputs ---
+strategyId = input.string("orb5m", "Strategy ID")
+versionTag = input.string("v1", "Version Tag")
+rrTarget   = input.float(2.0, "Risk/Reward Target", step = 0.25)
+rangeWin   = input.session("0930-0945", "Opening Range Window (NY)")
+entryWin   = input.session("0945-1530", "Entry Window (NY)")
+
+// Inline tag helper (no external library publish needed to test immediately)
+ftTag(string setup, float slPx, float tpPx) =>
+    "ft:" + strategyId + "|" + versionTag + "|" + setup + "|sl=" + str.tostring(slPx, format.mintick) + "|tp=" + str.tostring(tpPx, format.mintick)
+
+var float orHigh = na
+var float orLow  = na
+var bool  tradedToday = false
+
+isNewDay = ta.change(time("D", "America/New_York")) != 0
+if isNewDay
+    orHigh := na
+    orLow := na
+    tradedToday := false
+
+inRange = not na(time(timeframe.period, rangeWin + ":23456", "America/New_York"))
+inEntry = not na(time(timeframe.period, entryWin + ":23456", "America/New_York"))
+isEod   = not na(time(timeframe.period, "1645-1700:23456", "America/New_York"))
+
+if inRange
+    orHigh := na(orHigh) ? high : math.max(orHigh, high)
+    orLow  := na(orLow)  ? low  : math.min(orLow, low)
+
+longBreak  = inEntry and not inRange and not tradedToday and not na(orHigh) and ta.crossover(close, orHigh)
+shortBreak = inEntry and not inRange and not tradedToday and not na(orLow)  and ta.crossunder(close, orLow)
+
+if longBreak and strategy.position_size == 0
+    float sl = orLow
+    float risk = math.max(close - sl, syminfo.mintick * 8)
+    float tp = close + risk * rrTarget
+    strategy.entry("L", strategy.long, comment = ftTag("ny_orb_long", sl, tp))
+    strategy.exit("LX", "L", stop = sl, limit = tp)
+    tradedToday := true
+
+if shortBreak and strategy.position_size == 0
+    float sl = orHigh
+    float risk = math.max(sl - close, syminfo.mintick * 8)
+    float tp = close - risk * rrTarget
+    strategy.entry("S", strategy.short, comment = ftTag("ny_orb_short", sl, tp))
+    strategy.exit("SX", "S", stop = sl, limit = tp)
+    tradedToday := true
+
+if isEod and strategy.position_size != 0
+    strategy.close_all(comment = "eod_flat")
+
+plot(orHigh, "OR High", color = color.new(color.green, 40), style = plot.style_linebr)
+plot(orLow,  "OR Low",  color = color.new(color.red, 40),   style = plot.style_linebr)

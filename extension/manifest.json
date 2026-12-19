@@ -1,0 +1,43 @@
+{
+  "manifest_version": 3,
+  "name": "Pine Forward Tester",
+  "version": "0.1.0",
+  "description": "Local-first forward testing for TradingView Pine Script strategies with backtest-vs-forward drift tracking, realistic fees/slippage, and prop-firm drawdown simulation.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "https://*.tradingview.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Pine Forward Tester",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.tradingview.com/*"
+      ],
+      "js": [
+        "content-tv-ft.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

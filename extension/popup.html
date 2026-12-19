@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pine Forward Tester</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --ink: #09090b;
+      --muted: #71717a;
+      --faint: #a1a1aa;
+      --line: #e4e4e7;
+      --soft: #fafafa;
+      --g: #059669;
+      --gbg: #ecfdf5;
+      --gb: #a7f3d0;
+      --a: #b45309;
+      --abg: #fffbeb;
+      --ab: #fde68a;
+      --r: #dc2626;
+      --rbg: #fef2f2;
+      --rb: #fecaca;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 344px;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mono { font-family: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace; }
+    .num { font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+    .hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    .brand { font-weight: 800; font-size: 13px; letter-spacing: -0.02em; display: flex; align-items: center; gap: 6px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--g); }
+    .hdr-btns { display: flex; gap: 5px; }
+    .btn {
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .btn:hover { background: var(--soft); border-color: #d4d4d8; }
+    .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+    .btn.primary:hover { background: #27272a; }
+    .btn.green { background: var(--g); color: #fff; border-color: var(--g); }
+    .btn.sm { padding: 3.5px 7px; font-size: 10.5px; }
+
+    select, input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 5px 8px;
+      font-size: 11.5px;
+      background: var(--soft);
+      color: var(--ink);
+      font-family: inherit;
+      outline: none;
+    }
+    .run-bar { display: flex; gap: 6px; align-items: center; }
+    .card {
+      background: var(--soft);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1.5px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--muted);
+    }
+    .tag.ok { background: var(--gbg); border-color: var(--gb); color: var(--g); }
+    .tag.warn { background: var(--abg); border-color: var(--ab); color: var(--a); }
+    .tag.err { background: var(--rbg); border-color: var(--rb); color: var(--r); }
+
+    .cmp-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .pane {
+      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .pane.fw { border-color: var(--gb); }
+    .pane-h { font-size: 9.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; display: flex; justify-content: space-between; }
+    .pane-pnl { font-size: 15px; font-weight: 800; }
+    .stat-line { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); }
+    .stat-line strong { color: var(--ink); }
+
+    .eval-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: #e4e4e7;
+      overflow: hidden;
+    }
+    .eval-fill { height: 100%; background: var(--g); border-radius: 99px; }
+    .eval-fill.bad { background: var(--r); }
+
+    .actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .field label { display: block; font-size: 9.5px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
+
+    .status-pill {
+      font-size: 10.5px;
+      line-height: 1.35;
+      border-radius: 7px;
+      padding: 6px 8px;
+      border: 1px solid var(--line);
+      background: var(--soft);
+      color: var(--muted);
+    }
+    .status-pill.ok { color: var(--g); background: var(--gbg); border-color: var(--gb); }
+    .status-pill.warn { color: var(--a); background: var(--abg); border-color: var(--ab); }
+    .status-pill.err { color: var(--r); background: var(--rbg); border-color: var(--rb); }
+    .pos { color: var(--g); }
+    .neg { color: var(--r); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div class="brand"><span class="dot"></span>Pine Forward Tester</div>
+    <div class="hdr-btns">
+      <button class="btn sm" id="btnSettings">Rules</button>
+      <button class="btn sm primary" id="btnScan">Scan TV</button>
+    </div>
+  </div>
+
+  <div class="run-bar">
+    <select id="runSelect"></select>
+    <button class="btn sm" id="btnToggleForward" style="white-space:nowrap;">Start Forward</button>
+  </div>
+
+  <div id="emptyState" class="card" style="text-align:center;padding:16px 12px;">
+    <strong style="font-size:12px;">No Strategy Tester trades captured yet</strong>
+    <span style="font-size:11px;color:var(--muted);">Open TradingView → <strong>Strategy Tester → List of Trades</strong> and click <strong>Scan TV</strong>.</span>
+  </div>
+
+  <div id="runView" class="card hidden">
+    <div class="row">
+      <span class="mono" style="font-size:10.5px;color:var(--muted);" id="fwSince">Not started</span>
+      <div style="display:flex;gap:4px;">
+        <span class="tag hidden" id="driftTag">Drift Alert</span>
+        <span class="tag ok" id="evalTag">PASSING</span>
+      </div>
+    </div>
+
+    <div class="cmp-grid">
+      <div class="pane">
+        <div class="pane-h"><span>Backtest</span><span class="mono" id="btCount">0t</span></div>
+        <div class="pane-pnl mono num" id="btPnl">$0</div>
+        <div class="stat-line"><span>PF</span><strong class="mono" id="btPf">—</strong></div>
+        <div class="stat-line"><span>Win</span><strong class="mono" id="btWr">—</strong></div>
+        <div class="stat-line"><span>Max DD</span><strong class="mono" id="btDd">$0</strong></div>
+      </div>
+      <div class="pane fw">
+        <div class="pane-h"><span>Forward</span><span class="mono" id="fwCount">0t</span></div>
+        <div class="pane-pnl mono num" id="fwPnl">$0</div>
+        <div class="stat-line"><span>PF</span><strong class="mono" id="fwPf">—</strong></div>
+        <div class="stat-line"><span>Win</span><strong class="mono" id="fwWr">—</strong></div>
+        <div class="stat-line"><span>Max DD</span><strong class="mono" id="fwDd">$0</strong></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="row" style="font-size:10px;color:var(--muted);margin-bottom:3px;">
+        <span id="evalLabel">Forward Eval Progress</span>
+        <span class="mono" id="evalNums">$0 / $1,500</span>
+      </div>
+      <div class="eval-bar"><div class="eval-fill" id="evalFill" style="width:0%;"></div></div>
+    </div>
+
+    <div class="actions-row">
+      <button class="btn sm" id="btnCsv">Export CSV</button>
+      <button class="btn sm" id="btnJson">Export JSON</button>
+    </div>
+  </div>
+
+  <div id="settingsPanel" class="card hidden">
+    <div class="row">
+      <strong style="font-size:11.5px;">Realism &amp; Prop-Firm Rules</strong>
+      <button class="btn sm primary" id="btnSaveSettings">Save</button>
+    </div>
+    <div class="settings-grid">
+      <div class="field">
+        <label>Fee / Contract ($)</label>
+        <input id="inFee" type="number" step="0.01" />
+      </div>
+      <div class="field">
+        <label>Slippage (Ticks)</label>
+        <input id="inSlip" type="number" step="0.5" />
+      </div>
+      <div class="field">
+        <label>Max Drawdown ($)</label>
+        <input id="inMaxDd" type="number" step="50" />
+      </div>
+      <div class="field">
+        <label>Profit Target ($)</label>
+        <input id="inTarget" type="number" step="50" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Optional Sync Webhook URL (WallOfTrade / Custom)</label>
+      <input id="inWebhook" type="url" placeholder="https://..." />
+    </div>
+    <div class="field">
+      <label>Optional Bearer Token</label>
+      <input id="inToken" type="password" placeholder="Optional sync key" />
+    </div>
+  </div>
+
+  <div id="statusPill" class="status-pill mono">Ready · Local-first storage</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

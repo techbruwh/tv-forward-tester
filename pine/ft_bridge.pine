@@ -1,0 +1,27 @@
+// This Pine Script™ library is subject to the MIT License
+// https://github.com/<your-handle>/tv-forward-tester
+//@version=6
+
+// @description Helper library to tag TradingView Strategy Tester entries/exits and JSON webhooks for Pine Forward Tester.
+library("ft_bridge", overlay = true)
+
+// @function Formats a structured comment tag readable by the Pine Forward Tester Chrome extension.
+// @param strategyId Short strategy identifier (e.g. "orb").
+// @param version Strategy version tag (e.g. "v1", "v2") so parameter changes don't mix forward runs.
+// @param setup Optional setup or session label (e.g. "ny_open").
+// @param sl Optional stop-loss price.
+// @param tp Optional take-profit price.
+// @returns Structured comment string for strategy.entry() / strategy.exit().
+export tag(simple string strategyId, simple string version = "v1", string setup = "", float sl = na, float tp = na) =>
+    string base = "ft:" + strategyId + "|" + version
+    if str.length(setup) > 0
+        base += "|" + setup
+    if not na(sl)
+        base += "|sl=" + str.tostring(sl, format.mintick)
+    if not na(tp)
+        base += "|tp=" + str.tostring(tp, format.mintick)
+    base
+
+// @function Formats a JSON payload for optional 24/7 TradingView webhook alerts.
+export alertJson(simple string strategyId, simple string version, string side, float qty, float price, string setup = "") =>
+    '{"strategy":"' + strategyId + '","version":"' + version + '","symbol":"' + syminfo.ticker + '","side":"' + side + '","qty":' + str.tostring(qty) + ',"price":' + str.tostring(price) + ',"setup":"' + setup + '","ts":' + str.tostring(timenow) + '}'
